@@ -1,0 +1,23 @@
+# Environnement Python
+venv/
+.venv/
+env/
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Fichiers temporaires
+*.tmp
+
+# Modèles / gros fichiers générés
+*.pkl
+*.joblib
+
+# Secrets
+.env
+
+# IDE
+.vscode/
+.idea/
