@@ -1,7 +1,7 @@
-from typing import List
+﻿from typing import List
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
-from predict import predict_disease, load_symptom_list
+from .predict import predict_disease, load_symptom_list
 
 app=FastAPI(title=" Prédiction de maladie API", version="1.0.0")
 

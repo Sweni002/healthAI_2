@@ -7,7 +7,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.model_selection import GridSearchCV
+from sklearn.model_selection import GridSearchCV, train_test_split
 from sklearn.preprocessing import LabelEncoder
 from sklearn.metrics import (
     accuracy_score,
@@ -20,13 +20,15 @@ import joblib
 from .config import (
     TARGET_COLUMN,
     RANDOM_STATE,
+    TEST_SIZE,
     BEST_MODEL_PATH,
     LABEL_ENCODER_PATH,
     FEATURE_NAMES_PATH,
     COMPARISON_RESULTS_PATH,
 )
-from .data import load_dataset, split_data
+from .data import load_dataset
 from .evaluate import evaluate_model, print_evaluation
+
 
 def quick_dataset_check(df: pd.DataFrame) -> None:
     """Vérifications rapides : forme, valeurs manquantes, équilibre des classes."""
@@ -43,8 +45,7 @@ def quick_dataset_check(df: pd.DataFrame) -> None:
         f"Effectif par classe   : min={counts.min()}, max={counts.max()}, "
         f"moyenne={counts.mean():.0f}"
     )
-    # Le dataset est raisonnablement équilibré (min ~800, max ~1220 par classe),
-    # ce qui justifie l'usage de métriques macro sans pondération supplémentaire.
+    # Dataset raisonnablement équilibré -> métriques macro sans pondération.
     print()
 
 
@@ -139,7 +140,6 @@ def get_param_grid(model_name: str) -> dict:
 
 
 def build_base_estimator(model_name: str):
-
     builders = {
         "Logistic Regression": lambda: LogisticRegression(
             max_iter=1000, random_state=RANDOM_STATE
@@ -150,7 +150,6 @@ def build_base_estimator(model_name: str):
         ),
         "KNN": lambda: KNeighborsClassifier(n_jobs=1),
     }
-
     return builders[model_name]()
 
 
@@ -162,9 +161,7 @@ def tune_best_model(model_name: str, X_train, y_train):
     estimator = build_base_estimator(model_name)
     param_grid = get_param_grid(model_name)
 
-    # n_jobs=1 pour la même raison que build_candidate_models : un seul coeur
-    # CPU est disponible dans cet environnement, paralléliser ne ferait que
-    # dupliquer la mémoire utilisée sans accélérer le calcul.
+    # n_jobs=1 : un seul coeur disponible, paralléliser dupliquerait la mémoire.
     grid_search = GridSearchCV(
         estimator=estimator,
         param_grid=param_grid,
@@ -186,7 +183,6 @@ def tune_best_model(model_name: str, X_train, y_train):
 
 
 def main():
-
     df = load_dataset()
     quick_dataset_check(df)
 
@@ -201,9 +197,6 @@ def main():
     ]
     X = df[feature_cols]
     y = df["_disease_encoded"]
-
-    from sklearn.model_selection import train_test_split
-    from config import TEST_SIZE
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=TEST_SIZE, random_state=RANDOM_STATE, stratify=y
@@ -232,9 +225,11 @@ def main():
     print("\n" + "=" * 70)
     print("7. SAUVEGARDE DU MODELE")
     print("=" * 70)
-    joblib.dump(tuned_model, BEST_MODEL_PATH)
+    BEST_MODEL_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+    joblib.dump(tuned_model, BEST_MODEL_PATH, compress=3)
     joblib.dump(label_encoder, LABEL_ENCODER_PATH)
-    with open(FEATURE_NAMES_PATH, "w") as f:
+    with open(FEATURE_NAMES_PATH, "w", encoding="utf-8") as f:
         json.dump(feature_cols, f)
 
     meta = {
@@ -243,11 +238,11 @@ def main():
         "n_features": len(feature_cols),
         "n_classes": len(label_encoder.classes_),
     }
-    with open(f"{BEST_MODEL_PATH.parent}/model_meta.json", "w") as f:
-        json.dump(meta, f, indent=2)
+    with open(BEST_MODEL_PATH.parent / "model_meta.json", "w", encoding="utf-8") as f:
+        json.dump(meta, f, indent=2, default=str)
 
-    print(f"Modèle sauvegardé          -> {BEST_MODEL_PATH}")
-    print(f"Encodeur de labels sauvegardé -> {LABEL_ENCODER_PATH}")
+    print(f"Modèle sauvegardé              -> {BEST_MODEL_PATH}")
+    print(f"Encodeur de labels sauvegardé  -> {LABEL_ENCODER_PATH}")
     print(f"Liste des features sauvegardée -> {FEATURE_NAMES_PATH}")
     print("\nEntraînement terminé avec succès.")
 

@@ -1,4 +1,4 @@
-import json
+﻿import json
 
 import joblib
 import matplotlib
@@ -14,7 +14,7 @@ from sklearn.metrics import (
     classification_report,
 )
 
-from config import (
+from .config import (
     TARGET_COLUMN,
     BEST_MODEL_PATH,
     LABEL_ENCODER_PATH,
@@ -22,7 +22,7 @@ from config import (
     CONFUSION_MATRIX_PATH,
     CLASSIFICATION_REPORT_PATH,
 )
-from data import load_dataset
+from .data import load_dataset
 
 
 def evaluate_model(model, X_test, y_test):
@@ -100,7 +100,7 @@ def main():
     df["_disease_encoded"] = label_encoder.transform(df[TARGET_COLUMN])
 
     from sklearn.model_selection import train_test_split
-    from config import TEST_SIZE, RANDOM_STATE
+    from .config import TEST_SIZE, RANDOM_STATE
     X = df[feature_cols]
     y = df["_disease_encoded"]
     _, X_test, _, y_test = train_test_split(
