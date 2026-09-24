@@ -1,7 +1,7 @@
-import pandas as pd
+﻿import pandas as pd
 from sklearn.model_selection import train_test_split
 
-from config import DATA_PATH, TARGET_COLUMN, TEST_SIZE, RANDOM_STATE
+from .config import DATA_PATH, TARGET_COLUMN, TEST_SIZE, RANDOM_STATE
 
 
 def load_dataset() -> pd.DataFrame:

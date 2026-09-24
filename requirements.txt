@@ -17,6 +17,8 @@ joblib>=1.3.0
 # --- Visualisation ---
 matplotlib>=3.7.0
 seaborn>=0.13.0
+uvicorn
+fastapi
 
 # --- Notebook (hors Colab uniquement) ---
 # Décommenter si tu exécutes le notebook en local plutôt que sur Google Colab.

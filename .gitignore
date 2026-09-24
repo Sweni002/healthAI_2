@@ -11,9 +11,7 @@ __pycache__/
 # Fichiers temporaires
 *.tmp
 
-# Modèles / gros fichiers générés
-*.pkl
-*.joblib
+
 
 # Secrets
 .env
