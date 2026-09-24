@@ -1,7 +1,7 @@
 from src.predict import predict_disease
 
 if __name__ == "__main__":
-    input_symptoms = ["fever", "cough", "headache"]
+    input_symptoms =["sharp abdominal pain", "nausea", "vomiting", "diarrhea", "fever", "decreased appetite", "stomach bloating", "upper abdominal pain"]
     result = predict_disease(input_symptoms, top_k=3)
 
     print(f"Symptômes fournis : {input_symptoms}")
