@@ -29,10 +29,10 @@ Jeu de test : 20 % du dataset (19 218 lignes), split stratifié, `random_state=4
 
 | Modèle              | Accuracy | F1 macro | Entraînement | Prédiction |
 |---------------------|---------:|---------:|-------------:|-----------:|
-| **Logistic Regression** | **0,899** | **0,899** | 13,5 s | 0,05 s |
-| KNN (k=5)           | 0,873 | 0,872 | 0,1 s | 37,2 s |
-| Random Forest       | 0,865 | 0,867 | 24,2 s | 1,6 s |
-| Decision Tree       | 0,856 | 0,854 | 5,0 s | 0,03 s |
+| **Logistic Regression** | **0,899** | **0,899** | 14,2 s | 0,04 s |
+| KNN (k=5)           | 0,873 | 0,872 | 0,1 s | 32,7 s |
+| Random Forest       | 0,865 | 0,867 | 22,9 s | 2,8 s |
+| Decision Tree       | 0,856 | 0,854 | 5,0 s | 0,05 s |
 
 Modèle retenu : **régression logistique** (`alpha=1.0`, soit `C=1.0`, `solver="lbfgs"`), après
 `GridSearchCV` (3 folds, score F1 macro).
@@ -42,7 +42,7 @@ Modèle retenu : **régression logistique** (`alpha=1.0`, soit `C=1.0`, `solver=
 | Accuracy (Top-1) | 89,9 % |
 | F1 macro | 89,9 % |
 | Top-3 accuracy | 98,5 % |
-| Accuracy sur des vecteurs de symptômes jamais vus à l'entraînement | 94,2 % |
+| Accuracy avec split groupé (aucun vecteur commun entre train et test) | 89,3 % |
 
 Les fichiers détaillés sont générés dans `models/` :
 `model_comparison.csv`, `classification_report.txt`, `confusion_matrix_top20.png`.
@@ -51,7 +51,7 @@ Les fichiers détaillés sont générés dans `models/` :
 
 ## Installation
 
-Python ≥ 3.9.
+Python ≥ 3.12 (exigé par scikit-learn 1.10, version figée dans `requirements.txt`).
 
 ```powershell
 python -m venv .venv
@@ -122,7 +122,8 @@ POST /predict
 ```
 
 La réponse contient la maladie prédite, les `top_k` probabilités, les symptômes
-reconnus et ignorés, et l'avertissement médical. Erreurs : `400` si la liste
+reconnus et ignorés, un champ `warning` (renseigné si moins de 4 symptômes sont
+reconnus, sinon `null`) et l'avertissement médical. Erreurs : `400` si la liste
 est vide après nettoyage, `422` si aucun symptôme n'est reconnu ou si `top_k`
 sort de l'intervalle [1, 10].
 
@@ -169,7 +170,8 @@ healthAI_2/
 │   ├── raw/                 # CSV source, jamais modifié
 │   └── processed/           # sortie optionnelle de prepare.py
 ├── models/                  # modèle, encodeur, features, rapports générés
-├── reports/figures/         # schéma du workflow
+├── reports/figures/         # figures (vide pour l'instant)
+├── workflow.jpg             # schéma du workflow MLOps visé
 ├── src/
 │   ├── config.py            # chemins, constantes, RANDOM_STATE, avertissement
 │   ├── data.py              # chargement et split train/test stratifié
@@ -193,12 +195,12 @@ Artefacts sauvegardés par `src.train` :
 
 ## Tests
 
-32 tests `pytest`, répartis en trois fichiers :
+36 tests `pytest`, répartis en trois fichiers :
 
 - `test_data.py` : dimensions, absence de valeurs manquantes, valeurs binaires,
   équilibre des classes, split disjoint, stratifié et reproductible, fuite limitée.
 - `test_predict.py` : cohérence des artefacts, ordre des features, gestion de la
-  casse et des symptômes inconnus, format du Top-k, cas clinique, et seuils de
+  casse et des symptômes inconnus, avertissement si peu de symptômes, format du Top-k, cas clinique, et seuils de
   non-régression (accuracy ≥ 85 %, F1 macro ≥ 85 %, Top-3 ≥ 95 %).
 - `test_api.py` : routes, réponses valides et entrées invalides.
 
@@ -213,21 +215,28 @@ retrouvent à la fois en train et en test, ce qui gonflerait artificiellement
 le score. L'analyse du dataset (96 088 lignes) montre que ce risque est faible :
 
 - **0 doublon complet** (mêmes symptômes et même maladie).
-- 4 878 lignes partagent leur vecteur de symptômes avec une autre ligne.
+- 8 924 lignes (9,3 %) partagent leur vecteur de symptômes avec au moins une autre
+  ligne, toujours d'une maladie différente.
 - Après le split, **7,3 %** seulement des lignes de test ont un vecteur déjà
   présent en train.
-- Sur les lignes de test dont le vecteur n'a **jamais** été vu, l'accuracy est
-  de **94,2 %**, supérieure au score global : le modèle généralise, il ne
-  mémorise pas.
+- Avec un split groupé par vecteur (`StratifiedGroupKFold`, un pli de 20 %), donc
+  sans aucun vecteur commun, l'accuracy est de **89,3 %** contre 89,9 % : la
+  fuite gonfle le score d'environ un demi-point seulement.
+
+Attention à une mesure trompeuse : dans le split classique, l'accuracy sur les
+seules lignes jamais vues atteint 94,2 %. Ce sous-ensemble écarte une grande
+partie des cas ambigus, donc les plus difficiles ; il ne faut pas le présenter
+comme la performance de généralisation.
 
 Le split utilisé est donc un `train_test_split` stratifié classique. Un
 `StratifiedGroupKFold` groupé par vecteur de symptômes reste une amélioration
-possible (voir plus bas), mais n'est pas implémenté.
+possible (voir plus bas) : la mesure ci-dessus a été faite à part, elle n'est pas
+implémentée dans `src/`.
 
 **Borne supérieure.** 4 046 vecteurs de symptômes sont associés à plusieurs
 maladies différentes. Aucun modèle ne peut départager deux lignes identiques
-portant des labels différents : c'est ce qui plafonne le Top-1 autour de 90 %,
-alors que le Top-3 atteint 98,5 %.
+portant des labels différents : sur ce dataset, le Top-1 ne peut pas dépasser
+environ **94,9 %**. Le modèle est à 89,9 %, et le Top-3 atteint 98,5 %.
 
 ## Choix à défendre
 
@@ -249,21 +258,26 @@ alors que le Top-3 atteint 98,5 %.
 
 ## Limites connues
 
-- **Confiance faible avec peu de symptômes.** Avec un ou deux symptômes, les
-  probabilités sont très dispersées (ex. `cough` seul : 12,8 % pour la
-  première maladie). Le résultat n'est alors pas exploitable.
+- **Peu fiable avec peu de symptômes.** Accuracy mesurée (split groupé) : environ
+  37 % avec 2 symptômes, 69 % avec 3, 82 % avec 4, 88 % avec 5. En dessous de 4
+  symptômes reconnus, l'API et la ligne de commande affichent un avertissement ;
+  si aucun symptôme n'est reconnu, la prédiction est refusée.
+- **Données probablement synthétiques ou filtrées.** Au-dessus de 80 % de
+  confiance, trois modèles différents ne font aucune erreur sur le jeu de test,
+  ce qui est anormal pour de vraies données médicales. Les scores ne sont donc
+  pas transposables à de vrais patients.
 - **Probabilités non calibrées.** Elles servent à ordonner les hypothèses, pas
   à être lues comme des probabilités réelles.
 - **Symptômes en anglais uniquement**, avec le nom exact des colonnes du
   dataset (insensible à la casse et aux espaces autour).
 - **Version de scikit-learn.** Le modèle fourni a été sauvegardé avec
-  scikit-learn 1.9.1 ; le charger avec une autre version affiche un
-  avertissement. Relancer `python -m src.train` le supprime.
+  scikit-learn 1.10.0 ; le charger avec une autre version affiche un
+  avertissement. L'entraînement échoue avec une version antérieure à la 1.10
+  (paramètre `alpha` absent).
 
 ## Pistes d'amélioration
 
-- Avertir ou refuser la prédiction sous un seuil de confiance ou de nombre de
-  symptômes.
+- Avertir aussi sous un seuil de confiance, pas seulement de nombre de symptômes.
 - `StratifiedGroupKFold` groupé par vecteur de symptômes, pour une validation
   strictement sans recouvrement.
 - `CalibratedClassifierCV` pour des probabilités interprétables.
