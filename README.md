@@ -1,3 +1,15 @@
+---
+title: healthAI
+emoji: 🩺
+colorFrom: blue
+colorTo: green
+sdk: gradio
+sdk_version: 6.34.0
+python_version: "3.12"
+app_file: gradio_app.py
+short_description: Prédiction de maladies à partir de symptômes
+---
+
 # healthAI — Prédiction de maladies à partir de symptômes
 
 Classification multi-classes : 100 maladies prédites à partir de 230 symptômes
@@ -114,11 +126,45 @@ reconnus et ignorés, et l'avertissement médical. Erreurs : `400` si la liste
 est vide après nettoyage, `422` si aucun symptôme n'est reconnu ou si `top_k`
 sort de l'intervalle [1, 10].
 
+### Interface web Gradio
+
+```bash
+python gradio_app.py      # http://127.0.0.1:7860
+```
+
+Sélection des symptômes avec recherche, nombre d'hypothèses réglable, exemples
+prêts à l'emploi, et alerte quand la confiance de la première hypothèse est
+inférieure à 30 %.
+
+## Déploiement sur Hugging Face Spaces
+
+Le Space utilise le SDK **Gradio** sur le matériel **ZeroGPU**, gratuit pour
+les comptes personnels (jusqu'à 2 Spaces ; e-mail vérifié et compte de plus de
+30 jours requis). La configuration du Space est l'en-tête YAML en haut de ce
+README.
+
+1. Créer le Space sur https://huggingface.co/new-space : SDK **Gradio**,
+   matériel **ZeroGPU**.
+2. Envoyer les fichiers :
+
+   ```powershell
+   pip install -U huggingface_hub
+   hf auth login        # token "Write" : huggingface.co/settings/tokens
+   hf upload VOTRE_PSEUDO/healthAI . . --repo-type=space `
+     --exclude ".venv/*" "data/*" ".git/*" "__pycache__/*" "*.pyc"
+   ```
+
+Le modèle tourne sur CPU : la fonction `@spaces.GPU` de `gradio_app.py` n'est
+qu'un marqueur exigé par ZeroGPU et n'est jamais appelée, donc aucun quota GPU
+n'est consommé. Après chaque réentraînement, relancer `hf upload`.
+
 ## Structure
 
 ```
 healthAI_2/
 ├── main.py                  # point d'entrée : train / evaluate / predict / api / test
+├── gradio_app.py            # interface web Gradio (Hugging Face Spaces)
+├── Dockerfile               # image de l'API FastAPI (hébergement Docker)
 ├── data/
 │   ├── raw/                 # CSV source, jamais modifié
 │   └── processed/           # sortie optionnelle de prepare.py

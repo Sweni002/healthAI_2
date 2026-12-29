@@ -9,7 +9,8 @@ numpy>=1.24.0,<3.0.0
 # --- Machine learning ---
 # >=1.0 requis pour StratifiedGroupKFold
 # >=0.24 requis pour top_k_accuracy_score
-scikit-learn>=1.3.0,<2.0.0
+# Version figée : celle qui a sérialisé models/best_model.joblib
+scikit-learn==1.10.0
 
 # --- Sérialisation du modèle ---
 joblib>=1.3.0
@@ -28,6 +29,9 @@ fastapi
 # NOTE : `google.colab` n'est PAS installable via pip. Ce module est fourni
 # par l'environnement Colab. Le notebook l'importe dans un try/except et
 # bascule automatiquement en mode local si l'import échoue.
+
+# --- Interface Gradio (gradio_app.py, Hugging Face Spaces) ---
+gradio>=4.0.0
 
 # --- Tests ---
 pytest>=7.0.0
