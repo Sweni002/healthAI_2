@@ -1,7 +1,7 @@
 {
   "model_name": "Logistic Regression",
   "best_params": {
-    "C": 1.0,
+    "alpha": 1.0,
     "solver": "lbfgs"
   },
   "n_features": 230,

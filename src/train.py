@@ -119,7 +119,8 @@ def compare_models(models: dict, X_train, X_test, y_train, y_test) -> pd.DataFra
 def get_param_grid(model_name: str) -> dict:
     grids = {
         "Logistic Regression": {
-            "C": [0.1, 1.0, 10.0],
+            # alpha = 1/C (C déprécié depuis scikit-learn 1.10) : équivaut à C = 0.1, 1, 10
+            "alpha": [10.0, 1.0, 0.1],
             "solver": ["lbfgs"],
         },
         "Decision Tree": {
