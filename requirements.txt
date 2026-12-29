@@ -28,3 +28,7 @@ fastapi
 # NOTE : `google.colab` n'est PAS installable via pip. Ce module est fourni
 # par l'environnement Colab. Le notebook l'importe dans un try/except et
 # bascule automatiquement en mode local si l'import échoue.
+
+# --- Tests ---
+pytest>=7.0.0
+httpx>=0.24.0
