@@ -32,11 +32,16 @@ def predict(symptoms, top_k):
     if not symptoms:
         raise gr.Error("Sélectionnez au moins un symptôme.")
 
-    result = predict_disease(symptoms, top_k=int(top_k))
+    try:
+        result = predict_disease(symptoms, top_k=int(top_k))
+    except ValueError as e:
+        raise gr.Error(str(e))
     probas = {disease: proba for disease, proba in result["top_k"]}
     best = result["top_k"][0][1]
 
     summary = f"### Hypothèse principale : **{result['prediction']}**"
+    if result["warning"]:  # trop peu de symptômes (seuil MIN_RELIABLE_SYMPTOMS)
+        summary += f"\n\n⚠️ {result['warning']}"
     if best < LOW_CONFIDENCE:
         summary += (
             f"\n\n⚠️ Confiance faible ({best:.1%}). Les symptômes fournis ne "
