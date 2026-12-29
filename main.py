@@ -27,13 +27,18 @@ def cmd_evaluate(_args):
 def cmd_predict(args):
     from src.predict import predict_disease
 
-    result = predict_disease(args.symptoms, top_k=args.top_k)
+    try:
+        result = predict_disease(args.symptoms, top_k=args.top_k)
+    except ValueError as e:
+        sys.exit(f"Erreur : {e}")
     print(f"\nSymptômes fournis : {args.symptoms}")
     print(f"Maladie prédite   : {result['prediction']}")
     if result["top_k"]:
         print(f"\nTop {args.top_k} :")
         for disease, proba in result["top_k"]:
             print(f"  - {disease:45s} {proba:.2%}")
+    if result["warning"]:
+        print(f"\n[Attention] {result['warning']}")
     print(f"\n{result['disclaimer']}")
 
 

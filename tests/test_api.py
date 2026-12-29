@@ -30,6 +30,14 @@ def test_predict_ok(client):
     assert body["disclaimer"]
 
 
+def test_avertissement_peu_de_symptomes(client):
+    few = client.post("/predict", json={"symptoms": ["cough"]}).json()
+    enough = client.post("/predict", json={
+        "symptoms": ["cough", "fever", "headache", "sore throat"]}).json()
+    assert few["warning"]
+    assert enough["warning"] is None
+
+
 @pytest.mark.parametrize("payload", [
     {"symptoms": []},
     {"symptoms": ["cough"], "top_k": 0},

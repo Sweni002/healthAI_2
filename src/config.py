@@ -22,6 +22,10 @@ TEST_SIZE = 0.2
 
 RANDOM_STATE = 42  # fixé pour la reproductibilité (split identique dans tous les scripts)
 
+# En dessous de ce nombre de symptômes reconnus, la prédiction est signalée comme
+# peu fiable (accuracy mesurée : ~37 % avec 2 symptômes, ~69 % avec 3, ~82 % avec 4).
+MIN_RELIABLE_SYMPTOMS = 4
+
 DISCLAIMER = (
     "⚠️ Ce projet est réalisé dans un cadre académique. La prédiction fournie est une "
     "aide à la décision statistique basée sur des symptômes déclarés ; elle ne constitue "
