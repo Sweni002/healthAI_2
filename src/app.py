@@ -82,5 +82,6 @@ def predict_endpoint(data: SymptomInput):
         "top_k": top_k,
         "recognized_symptoms": recognized,
         "unknown_symptoms": unknown,
+        "warning": result["warning"],
         "disclaimer": result["disclaimer"],
     }

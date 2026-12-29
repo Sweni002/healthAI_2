@@ -3,7 +3,8 @@ import numpy as np
 import pytest
 from sklearn.metrics import accuracy_score, f1_score, top_k_accuracy_score
 
-from src.config import DISCLAIMER, TARGET_COLUMN
+import main
+from src.config import DISCLAIMER, MIN_RELIABLE_SYMPTOMS, TARGET_COLUMN
 from src.data import get_feature_columns, split_data
 from src.predict import predict_disease, symptoms_to_vector
 
@@ -61,6 +62,24 @@ def test_cas_clinique_appendicite(artifacts):
 
 def test_prediction_deterministe(artifacts):
     assert predict_disease(ABDO) == predict_disease(ABDO)
+
+
+def test_aucun_symptome_reconnu_leve_une_erreur(artifacts):
+    with pytest.raises(ValueError):
+        predict_disease(["symptome_inexistant"])
+
+
+def test_avertissement_si_peu_de_symptomes(artifacts):
+    assert predict_disease(["cough", "cough", "fever"])["warning"]  # doublon compté une fois
+    assert predict_disease(ABDO[:MIN_RELIABLE_SYMPTOMS - 1])["warning"]
+    assert predict_disease(ABDO[:MIN_RELIABLE_SYMPTOMS])["warning"] is None
+
+
+def test_cli_refuse_symptome_inconnu(artifacts, monkeypatch):
+    monkeypatch.setattr("sys.argv", ["main.py", "predict", "symptome_inexistant"])
+    with pytest.raises(SystemExit) as exc:
+        main.main()
+    assert exc.value.code not in (0, None)
 
 
 # --- Performance (test de non-régression) -----------------------------------
